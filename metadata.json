@@ -1,0 +1,5 @@
+{
+  "name": "Spark Wash Worker Verification",
+  "description": "A real-time authentication system for Spark Wash workers to verify their identity with inspectors and clients using QR codes.",
+  "requestFramePermissions": ["camera"]
+}

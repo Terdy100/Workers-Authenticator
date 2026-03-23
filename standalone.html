@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark Wash - Official Verification</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        #reader {
+            width: 100% !important;
+            border: none !important;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        #reader__scan_region { background: white !important; }
+        #reader__dashboard_section_csr button {
+            background: #059669 !important;
+            color: white !important;
+            padding: 8px 16px !important;
+            border-radius: 8px !important;
+            border: none !important;
+            margin-top: 10px !important;
+        }
+        .error-toast {
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+    <script>
+        window.libErrors = [];
+        window.appStarted = false;
+        
+        // Global Error Handler
+        window.onerror = function(msg, url, line, col, error) {
+            console.error("Global Error: ", msg);
+            const statusEl = document.getElementById('loading-status');
+            if (statusEl) {
+                statusEl.innerHTML += `<div class="text-red-500 text-[10px] mt-2 bg-red-50 p-2 rounded">Runtime Error: ${msg}</div>`;
+            }
+            return false;
+        };
+
+        function handleLibError(name) {
+            console.error("Library failed to load: " + name);
+            window.libErrors.push(name);
+            
+            // QR Library has an image fallback, so it's not a fatal error
+            if (name === 'QR Library') return;
+
+            const statusEl = document.getElementById('loading-status');
+            if (statusEl) {
+                statusEl.innerHTML = `<div class="text-red-500 font-bold mt-4">Error: ${name} failed to load.</div>
+                                     <div class="text-slate-500 text-xs mt-1">Your network may be blocking this library.</div>`;
+            }
+            const troubleshootEl = document.getElementById('troubleshoot');
+            if (troubleshootEl) troubleshootEl.classList.remove('hidden');
+        }
+        
+        // Show troubleshooting and force start after 4 seconds
+        setTimeout(() => {
+            const troubleshootEl = document.getElementById('troubleshoot');
+            if (troubleshootEl && !window.appStarted) troubleshootEl.classList.remove('hidden');
+            
+            const forceStartEl = document.getElementById('force-start-container');
+            if (forceStartEl && !window.appStarted) forceStartEl.classList.remove('hidden');
+        }, 4000);
+
+        // Self-destruct loading screen after 8 seconds no matter what
+        setTimeout(() => {
+            if (!window.appStarted) {
+                console.warn("Spark Wash: App failed to start in 8s. Forcing UI...");
+                const statusEl = document.getElementById('loading-status');
+                if (statusEl) statusEl.innerHTML += `<div class="mt-4 text-amber-600 text-xs font-bold">System taking too long. Try refreshing or using Firefox.</div>`;
+            }
+        }, 8000);
+
+        window.forceStartApp = function() {
+            console.log("Spark Wash: Force starting...");
+            window.appStarted = true;
+            const rootEl = document.getElementById('root');
+            if (rootEl) {
+                rootEl.innerHTML = '<div class="p-10 text-center"><div class="animate-spin h-8 w-8 border-2 border-emerald-500 mx-auto mb-4"></div>Attempting recovery...</div>';
+            }
+            setTimeout(() => window.location.reload(), 500);
+        };
+    </script>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div id="root">
+        <div class="flex items-center justify-center min-h-screen p-6">
+            <div class="text-center max-w-sm">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
+                <h2 class="text-xl font-bold text-slate-800">Loading Spark Wash...</h2>
+                <div id="loading-status" class="text-slate-500 mt-2 text-sm">
+                    Initializing system components...
+                    <div id="force-start-container" class="hidden mt-6">
+                        <button onclick="window.forceStartApp()" class="bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-lg shadow-emerald-100 animate-bounce">
+                            Force Start App
+                        </button>
+                        <p class="text-[10px] text-slate-400 mt-2">Click if stuck on loading</p>
+                    </div>
+                </div>
+                
+                <div id="troubleshoot" class="hidden mt-8 p-4 bg-white rounded-2xl border border-slate-200 text-left shadow-sm">
+                    <h3 class="font-bold text-slate-800 text-sm mb-2">Still Loading?</h3>
+                    <ul class="text-xs text-slate-500 space-y-2">
+                        <li>• Check if your internet is active.</li>
+                        <li>• Your network might be blocking <b>Supabase</b> or <b>React</b>.</li>
+                        <li>• Try using a <b>mobile hotspot</b> if you are on a restricted Wi-Fi.</li>
+                        <li>• If you see "Unsafe attempt" errors, try opening the file in a different browser (like Firefox) or uploading it to a private web host.</li>
+                        <li>• Refresh the page and try again.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- React & Babel -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js" onerror="handleLibError('React')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js" onerror="handleLibError('ReactDOM')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js" onerror="handleLibError('Babel')"></script>
+    
+    <!-- QR Code -->
+    <script src="https://unpkg.com/qrcode.react@3.1.0/dist/qrcode.react.min.js" onerror="handleLibError('QR Library')"></script>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="handleLibError('Supabase')"></script>
+
+    <!-- Tailwind Config -->
+    <script src="https://cdn.tailwindcss.com" onerror="handleLibError('Tailwind')"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                        },
+                    },
+                },
+            }
+        }
+    </script>
+
+    <script type="text/babel">
+        window.appStarted = true;
+        const { useState, useEffect, useRef } = React;
+        
+        // --- SUPABASE CONFIG ---
+        // PASTE YOUR SUPABASE CREDENTIALS HERE
+        const SUPABASE_URL = "https://your-project-id.supabase.co";
+        const SUPABASE_ANON_KEY = "your-anon-key";
+
+        let supabase;
+        try {
+            if (window.supabase) {
+                supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                console.log("Supabase: Client initialized.");
+            }
+        } catch (e) {
+            console.error("Supabase Init Error:", e);
+        }
+
+        // Safe access to QR library
+        const QRCodeSVG = (props) => {
+            const Lib = window.QRCode?.QRCodeSVG || window.qrcode?.QRCodeSVG;
+            const size = props.size || 200;
+            const value = props.value || "NO_ID";
+
+            if (!Lib) {
+                // Fallback to image-based QR if library fails to load
+                console.warn("QR Library failed, using image fallback for value:", value);
+                const url = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(value)}`;
+                return (
+                    <div className="flex flex-col items-center">
+                        <div className="bg-white p-2 rounded-xl shadow-inner border border-slate-100">
+                            <img src={url} alt="QR Code" className="mx-auto" referrerPolicy="no-referrer" />
+                        </div>
+                        <div className="mt-3 text-[10px] text-slate-400 font-medium uppercase tracking-wider">Network Fallback QR</div>
+                        <div className="mt-2 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl font-mono text-lg font-bold tracking-[0.2em] border border-emerald-100 shadow-sm">
+                            {value}
+                        </div>
+                    </div>
+                );
+            }
+            return (
+                <div className="flex flex-col items-center">
+                    <div className="bg-white p-2 rounded-xl shadow-inner border border-slate-100">
+                        <Lib {...props} />
+                    </div>
+                    <div className="mt-4 px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl font-mono text-lg font-bold tracking-[0.2em] border border-emerald-100 shadow-sm">
+                        {value}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ICONS (Inlined for reliability) ---
+        const Icon = ({ name, className = "w-6 h-6" }) => {
+            const icons = {
+                shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+                scan: <path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />,
+                qr: <React.Fragment><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></React.Fragment>,
+                back: <path d="M19 12H5m7-7-7 7 7 7" />,
+                check: <React.Fragment><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></React.Fragment>
+            };
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        // Connection Test (Cloud Health Check)
+        const testCloudConnection = async () => {
+            if (!supabase || SUPABASE_URL.includes("your-project-id")) {
+                console.warn("Supabase: Credentials not set. App will run in local mode.");
+                return;
+            }
+            console.log("Cloud: Testing Supabase connection...");
+            try {
+                const { data, error } = await supabase.from('workers').select('count', { count: 'exact', head: true });
+                if (error) throw error;
+                console.log("Cloud: Supabase Connection active.");
+            } catch (err) {
+                console.warn("Cloud: Supabase test failed. Using local fallbacks.", err);
+            }
+        };
+        testCloudConnection();
+
+        function App() {
+            const [view, setView] = useState('selection');
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState(null);
+            const [profile, setProfile] = useState(null);
+            const [session, setSession] = useState(null);
+            const [scannedWorker, setScannedWorker] = useState(null);
+            
+            // Form states
+            const [nameInput, setNameInput] = useState('');
+            const [workerIdInput, setWorkerIdInput] = useState('');
+            const [photoUrlInput, setPhotoUrlInput] = useState('');
+            const [ghanaCardUrlInput, setGhanaCardUrlInput] = useState('');
+
+            useEffect(() => {
+                console.log("App: Loading profile from storage...");
+                try {
+                    const saved = localStorage.getItem('spark_wash_worker_profile');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        setProfile(parsed);
+                        setNameInput(parsed.name);
+                        setWorkerIdInput(parsed.workerId);
+                        setPhotoUrlInput(parsed.photoUrl);
+                        setGhanaCardUrlInput(parsed.ghanaCardUrl || '');
+                    }
+                } catch (e) {
+                    console.warn("App: LocalStorage access denied (common on file:// protocol). Profile will not persist.");
+                }
+            }, []);
+
+            const startVerification = async () => {
+                console.log("Inspector: Starting verification process...");
+                setLoading(true);
+                setError(null);
+                try {
+                    const sessionId = 'sess_' + Math.random().toString(36).substr(2, 9);
+                    const sessionData = {
+                        id: sessionId,
+                        status: 'pending'
+                    };
+                    
+                    if (supabase) {
+                        console.log("Inspector: Creating session in Supabase:", sessionId);
+                        const { error: dbErr } = await supabase.from('verifications').insert([sessionData]);
+                        if (dbErr) throw dbErr;
+                    }
+                    
+                    setSession({ id: sessionId, status: 'pending' });
+                    setView('inspector-qr');
+                    
+                    // Poll for verification status
+                    const pollInterval = setInterval(async () => {
+                        if (!supabase) return;
+                        try {
+                            const { data, error: pollErr } = await supabase
+                                .from('verifications')
+                                .select('*')
+                                .eq('id', sessionId)
+                                .single();
+                            
+                            if (data && data.status === 'verified') {
+                                clearInterval(pollInterval);
+                                console.log("Inspector: Worker verified via Supabase!", data.worker_id);
+                                setSession(prev => ({ ...prev, status: 'verified' }));
+                                
+                                const { data: worker, error: workerErr } = await supabase
+                                    .from('workers')
+                                    .select('*')
+                                    .eq('worker_id', data.worker_id)
+                                    .single();
+                                
+                                if (worker) {
+                                    // Map snake_case to camelCase for UI
+                                    setScannedWorker({
+                                        name: worker.name,
+                                        workerId: worker.worker_id,
+                                        photoUrl: worker.photo_url,
+                                        ghanaCardUrl: worker.ghana_card_url
+                                    });
+                                    setView('inspector-result');
+                                } else {
+                                    setError(`Worker ID "${data.worker_id}" not found.`);
+                                }
+                            }
+                        } catch (e) {
+                            console.warn("Inspector: Polling error:", e);
+                        }
+                    }, 3000);
+
+                    window.currentPoll = pollInterval;
+
+                } catch (err) {
+                    console.error("Inspector: Supabase Error:", err);
+                    setError("Cloud connection failed. Using local mode.");
+                    const sessionId = 'sess_' + Math.random().toString(36).substr(2, 9);
+                    setSession({ id: sessionId, status: 'pending' });
+                    setView('inspector-qr');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const saveProfile = async () => {
+                if (!nameInput || !workerIdInput || !photoUrlInput) {
+                    setError("Name, ID, and Photo URL are required.");
+                    return;
+                }
+                setLoading(true);
+                try {
+                    const newProfile = { 
+                        name: nameInput, 
+                        worker_id: workerIdInput, 
+                        photo_url: photoUrlInput, 
+                        ghana_card_url: ghanaCardUrlInput 
+                    };
+                    
+                    if (supabase) {
+                        const { error: dbErr } = await supabase.from('workers').upsert([newProfile]);
+                        if (dbErr) throw dbErr;
+                    }
+
+                    setProfile({
+                        name: nameInput,
+                        workerId: workerIdInput,
+                        photoUrl: photoUrlInput,
+                        ghanaCardUrl: ghanaCardUrlInput
+                    });
+                    
+                    try {
+                        localStorage.setItem('spark_wash_worker_profile', JSON.stringify({
+                            name: nameInput,
+                            workerId: workerIdInput,
+                            photoUrl: photoUrlInput,
+                            ghanaCardUrl: ghanaCardUrlInput
+                        }));
+                    } catch (e) {
+                        console.warn("App: Could not save to LocalStorage.");
+                    }
+                    setView('selection');
+                } catch (err) {
+                    setError("Failed to save to cloud: " + err.message);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleWorkerScan = async (sessionId) => {
+                console.log("Worker: Processing scan via Supabase:", sessionId);
+                setLoading(true);
+                try {
+                    if (supabase) {
+                        const { error: dbErr } = await supabase
+                            .from('verifications')
+                            .update({
+                                worker_id: profile.workerId,
+                                status: 'verified',
+                                verified_at: new Date().toISOString()
+                            })
+                            .eq('id', sessionId);
+                        
+                        if (dbErr) throw dbErr;
+                    }
+                    
+                    console.log("Worker: Verification sent via Supabase.");
+                    setView('worker-success');
+                } catch (err) {
+                    console.error("Worker: Supabase Verification failed:", err);
+                    setError("Cloud sync failed. The inspector might need to check manually.");
+                    setView('worker-success');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const startScanner = () => {
+                // Dynamically load scanner to prevent blocking app startup
+                if (!window.Html5QrcodeScanner) {
+                    const script = document.createElement('script');
+                    script.src = "https://unpkg.com/html5-qrcode/html5-qrcode.min.js";
+                    script.onload = () => {
+                        const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+                        scanner.render(async (decodedText) => {
+                            scanner.clear();
+                            handleWorkerScan(decodedText);
+                        });
+                    };
+                    script.onerror = () => setError("Failed to load camera library. Check your internet.");
+                    document.body.appendChild(script);
+                } else {
+                    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+                    scanner.render(async (decodedText) => {
+                        scanner.clear();
+                        handleWorkerScan(decodedText);
+                    });
+                }
+            };
+
+            useEffect(() => {
+                if (view === 'worker-scan') startScanner();
+                
+                // Cleanup polling if we leave the QR view
+                if (view !== 'inspector-qr' && window.currentPoll) {
+                    clearInterval(window.currentPoll);
+                    window.currentPoll = null;
+                }
+            }, [view]);
+
+            if (view === 'selection') {
+                console.log("App: Rendering selection view...");
+                return (
+                    <div className="max-w-md mx-auto pt-12 px-6 animate-in fade-in duration-500">
+                        <div className="text-center mb-12">
+                            <div className="bg-emerald-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                                <Icon name="shield" className="text-white w-8 h-8" />
+                            </div>
+                            <h1 className="text-3xl font-bold text-slate-900">Spark Wash</h1>
+                            <p className="text-slate-500 mt-2">Official Verification System</p>
+                        </div>
+
+                        <div className="space-y-4">
+                            <button onClick={() => setView('inspector-start')} className="w-full bg-white glass-card p-6 rounded-3xl flex items-center gap-4 shadow-sm">
+                                <div className="bg-blue-100 p-3 rounded-2xl text-blue-600"><Icon name="scan" /></div>
+                                <div className="text-left">
+                                    <h3 className="font-bold">I am an Inspector</h3>
+                                    <p className="text-sm text-slate-500">Verify worker identity</p>
+                                </div>
+                            </button>
+
+                            <button onClick={() => setView(profile ? 'worker-ready' : 'worker-setup')} className="w-full bg-white glass-card p-6 rounded-3xl flex items-center gap-4 shadow-sm">
+                                <div className="bg-emerald-100 p-3 rounded-2xl text-emerald-600"><Icon name="qr" /></div>
+                                <div className="text-left">
+                                    <h3 className="font-bold">I am a Worker</h3>
+                                    <p className="text-sm text-slate-500">Scan to be verified</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-md mx-auto pt-8 px-6 pb-12">
+                    <button onClick={() => setView('selection')} className="mb-6 text-slate-500 flex items-center gap-2 font-medium">
+                        <Icon name="back" className="w-4 h-4" /> Back to Home
+                    </button>
+
+                    <div className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100">
+                        {error && <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 text-sm flex items-center gap-2">
+                            <span>⚠️</span> {error}
+                        </div>}
+
+                        {view === 'inspector-start' && (
+                            <div className="text-center">
+                                <h2 className="text-2xl font-bold mb-2">New Verification</h2>
+                                <p className="text-slate-500 mb-8">Generate a code for the worker to scan.</p>
+                                <button onClick={startVerification} disabled={loading} className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-emerald-100">
+                                    {loading ? 'Generating...' : 'Generate QR Code'}
+                                </button>
+                            </div>
+                        )}
+
+                        {view === 'inspector-qr' && session && (
+                            <div className="text-center">
+                                <h2 className="text-xl font-bold mb-6">Scan This Code</h2>
+                                <div className="mb-8">
+                                    <QRCodeSVG value={session.id} size={220} />
+                                </div>
+                                <p className="text-slate-500 text-sm mb-8">Waiting for worker to scan...</p>
+                                
+                                <div className="pt-6 border-t border-slate-100">
+                                    <button 
+                                        onClick={async () => {
+                                            const id = prompt("Enter Worker ID to verify manually:");
+                                            if (id) {
+                                                setLoading(true);
+                                                try {
+                                                    if (!supabase) throw new Error("Supabase not initialized");
+                                                    const { data: workers, error: dbErr } = await supabase
+                                                        .from('workers')
+                                                        .select('*')
+                                                        .eq('worker_id', id);
+
+                                                    if (dbErr) throw dbErr;
+
+                                                    if (workers && workers.length > 0) {
+                                                        const worker = workers[0];
+                                                        // Map snake_case to camelCase for UI
+                                                        setScannedWorker({
+                                                            name: worker.name,
+                                                            workerId: worker.worker_id,
+                                                            photoUrl: worker.photo_url,
+                                                            ghanaCardUrl: worker.ghana_card_url
+                                                        });
+                                                        setView('inspector-result');
+                                                    } else {
+                                                        alert("Worker ID not found.");
+                                                    }
+                                                } catch (e) {
+                                                    console.error("Manual Check Error:", e);
+                                                    alert("Error searching for worker: " + (e.message || "Unknown error"));
+                                                } finally {
+                                                    setLoading(false);
+                                                }
+                                            }
+                                        }}
+                                        className="text-emerald-600 font-bold text-sm underline"
+                                    >
+                                        Manual ID Check (Cloud Bypass)
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'inspector-result' && scannedWorker && (
+                            <div className="text-left">
+                                <div className="flex items-center gap-2 text-emerald-600 mb-6 bg-emerald-50 p-3 rounded-xl">
+                                    <Icon name="check" className="w-5 h-5" />
+                                    <span className="font-bold">Identity Verified</span>
+                                </div>
+                                <img src={scannedWorker.photoUrl} className="w-full h-56 object-cover rounded-2xl mb-6 shadow-md" />
+                                <h3 className="text-2xl font-bold text-slate-900">{scannedWorker.name}</h3>
+                                <p className="text-slate-500 font-medium mb-6">Worker ID: {scannedWorker.workerId}</p>
+                                
+                                {scannedWorker.ghanaCardUrl && (
+                                    <div className="mt-6 pt-6 border-t border-slate-100">
+                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Official Ghana Card</p>
+                                        <img src={scannedWorker.ghanaCardUrl} className="w-full rounded-xl border border-slate-200" />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {view === 'worker-setup' && (
+                            <div className="space-y-4">
+                                <h2 className="text-2xl font-bold mb-2">Profile Setup</h2>
+                                <p className="text-slate-500 text-sm mb-6">Register your official details in the backend.</p>
+                                <input placeholder="Full Name" value={nameInput} onChange={e => setNameInput(e.target.value)} className="w-full border p-4 rounded-xl outline-none focus:ring-2 ring-emerald-500" />
+                                <input placeholder="Worker ID (e.g. Sp-1)" value={workerIdInput} onChange={e => setWorkerIdInput(e.target.value)} className="w-full border p-4 rounded-xl outline-none focus:ring-2 ring-emerald-500" />
+                                <input placeholder="Photo URL" value={photoUrlInput} onChange={e => setPhotoUrlInput(e.target.value)} className="w-full border p-4 rounded-xl outline-none focus:ring-2 ring-emerald-500" />
+                                <input placeholder="Ghana Card URL (Optional)" value={ghanaCardUrlInput} onChange={e => setGhanaCardUrlInput(e.target.value)} className="w-full border p-4 rounded-xl outline-none focus:ring-2 ring-emerald-500" />
+                                <button onClick={saveProfile} disabled={loading} className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold mt-4">
+                                    {loading ? 'Saving...' : 'Register Profile'}
+                                </button>
+                            </div>
+                        )}
+
+                        {view === 'worker-ready' && (
+                            <div className="text-center">
+                                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <Icon name="qr" className="text-emerald-600 w-10 h-10" />
+                                </div>
+                                <h2 className="text-2xl font-bold mb-2">Ready to Scan</h2>
+                                <p className="text-slate-500 mb-8">Scan the inspector's code to verify your identity.</p>
+                                <button onClick={() => setView('worker-scan')} className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold">
+                                    Open Camera
+                                </button>
+                                <button onClick={() => setView('worker-setup')} className="mt-4 text-slate-400 text-sm underline">Edit Profile</button>
+                            </div>
+                        )}
+
+                        {view === 'worker-scan' && (
+                            <div>
+                                <h2 className="text-xl font-bold mb-4">Scan Inspector Code</h2>
+                                <div id="reader" className="rounded-2xl overflow-hidden border border-slate-200 shadow-inner mb-6 min-h-[250px] bg-slate-50"></div>
+                                <button 
+                                    onClick={() => {
+                                        const id = prompt("Enter Inspector Session ID manually:");
+                                        if (id) handleWorkerScan(id);
+                                    }}
+                                    className="w-full py-4 bg-slate-100 text-slate-600 rounded-2xl font-bold text-sm border border-slate-200 hover:bg-slate-200 transition-colors"
+                                >
+                                    Can't scan? Enter ID manually
+                                </button>
+                            </div>
+                        )}
+
+                        {view === 'worker-success' && (
+                            <div className="text-center py-8">
+                                <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-100">
+                                    <Icon name="check" className="text-white w-10 h-10" />
+                                </div>
+                                <h2 className="text-2xl font-bold text-slate-900 mb-2">Verified!</h2>
+                                <p className="text-slate-500">The inspector can now see your official details.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        if (!window.rootInitialized) {
+            window.rootInitialized = true;
+            console.log("Spark Wash: Initializing React root...");
+            const root = ReactDOM.createRoot(document.getElementById('root'));
+            console.log("Spark Wash: Rendering App...");
+            root.render(<App />);
+        }
+    </script>
+</body>
+</html>
